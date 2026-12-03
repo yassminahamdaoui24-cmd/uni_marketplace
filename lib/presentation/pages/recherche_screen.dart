@@ -6,7 +6,9 @@ import '../widgets/annonce_card.dart';
 import 'detail_annonce_screen.dart';
 
 class RechercheScreen extends StatefulWidget {
-  const RechercheScreen({super.key});
+  final String? categorieInitiale;
+
+  const RechercheScreen({super.key, this.categorieInitiale});
 
   @override
   State<RechercheScreen> createState() => _RechercheScreenState();
@@ -19,8 +21,13 @@ class _RechercheScreenState extends State<RechercheScreen> {
   final TextEditingController minPriceController = TextEditingController();
   final TextEditingController maxPriceController = TextEditingController();
 
-  String selectedCategory = 'Toutes';
+    late String selectedCategory;
   String selectedSort = 'Aucun';
+    @override
+  void initState() {
+    super.initState();
+    selectedCategory = widget.categorieInitiale ?? 'Toutes';
+  }
 
   final List<String> categories = [
     'Toutes',

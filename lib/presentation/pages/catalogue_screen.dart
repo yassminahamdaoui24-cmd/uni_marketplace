@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../widgets/annonce_card.dart';
 import '../../services/mock_annonces.dart';
 import 'detail_annonce_screen.dart';
+import 'recherche_screen.dart';
 
 class CatalogueScreen extends StatelessWidget {
   const CatalogueScreen({super.key});
@@ -88,10 +89,26 @@ class CatalogueScreen extends StatelessWidget {
 
             Row(
               children: [
-                _categoryItem(Icons.computer, 'Matériel\ninformatique'),
-                _categoryItem(Icons.menu_book, 'Livres et\ndocuments'),
-                _categoryItem(Icons.description_outlined, 'Polycopiés'),
-                _categoryItem(Icons.edit, 'Fournitures'),
+                _categoryItem(
+                  Icons.computer,
+                  'Matériel\ninformatique',
+                  () => _ouvrirCategorie(context, 'Matériel informatique'),
+                ),
+                _categoryItem(
+                  Icons.menu_book,
+                  'Livres et\ndocuments',
+                  () => _ouvrirCategorie(context, 'Livres et documents'),
+                ),
+                _categoryItem(
+                  Icons.description_outlined,
+                  'Polycopiés',
+                  () => _ouvrirCategorie(context, 'Polycopiés'),
+                ),
+                _categoryItem(
+                  Icons.edit,
+                  'Fournitures',
+                  () => _ouvrirCategorie(context, 'Fournitures'),
+                ),
               ],
             ),
 
@@ -182,31 +199,49 @@ class CatalogueScreen extends StatelessWidget {
     );
   }
 
+  // OUVRE L'ECRAN DE RECHERCHE DEJA FILTRE SUR UNE CATEGORIE
+  static void _ouvrirCategorie(BuildContext context, String categorie) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => RechercheScreen(categorieInitiale: categorie),
+      ),
+    );
+  }
+
   // WIDGET DES CATEGORIES
-  static Widget _categoryItem(IconData icon, String title) {
+  static Widget _categoryItem(
+    IconData icon,
+    String title,
+    VoidCallback onTap,
+  ) {
     return Expanded(
-      child: Column(
-        children: [
-          Container(
-            height: 52,
-            width: 52,
-            decoration: BoxDecoration(
-              color: creme,
-              borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Column(
+          children: [
+            Container(
+              height: 52,
+              width: 52,
+              decoration: BoxDecoration(
+                color: creme,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: terracotta, size: 27),
             ),
-            child: Icon(icon, color: terracotta, size: 27),
-          ),
-          const SizedBox(height: 7),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 10,
-              color: brun,
-              fontWeight: FontWeight.w500,
+            const SizedBox(height: 7),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 10,
+                color: brun,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
