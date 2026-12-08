@@ -1,22 +1,17 @@
-
 import 'package:flutter/material.dart';
+
 import '../../services/auth_service.dart';
 
 class EmailVerificationPage extends StatefulWidget {
   final String? email;
 
-  const EmailVerificationPage({
-    super.key,
-    this.email,
-  });
+  const EmailVerificationPage({super.key, this.email});
 
   @override
-  State<EmailVerificationPage> createState() =>
-      _EmailVerificationPageState();
+  State<EmailVerificationPage> createState() => _EmailVerificationPageState();
 }
 
-class _EmailVerificationPageState
-    extends State<EmailVerificationPage> {
+class _EmailVerificationPageState extends State<EmailVerificationPage> {
   static const Color _background = Color(0xFFF5EBDD);
   static const Color _brown = Color(0xFF824C35);
   static const Color _darkBrown = Color(0xFF3E2922);
@@ -88,23 +83,20 @@ class _EmailVerificationPageState
     });
 
     try {
-      final isVerified =
-          await AuthService.instance.checkEmailVerified();
+      final isVerified = await AuthService.instance.checkEmailVerified();
 
       if (!mounted) return;
 
       if (isVerified) {
         Navigator.pushNamedAndRemoveUntil(
           context,
-          '/connexion',
+          '/catalogue',
           (route) => false,
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              "Votre adresse e-mail n'est pas encore vérifiée.",
-            ),
+            content: Text("Votre adresse e-mail n'est pas encore vérifiée."),
             backgroundColor: _brown,
           ),
         );
@@ -116,9 +108,7 @@ class _EmailVerificationPageState
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            "Impossible de vérifier votre adresse e-mail.",
-          ),
+          content: Text("Impossible de vérifier votre adresse e-mail."),
           backgroundColor: _brown,
         ),
       );
@@ -147,11 +137,7 @@ class _EmailVerificationPageState
           fit: BoxFit.contain,
         ),
         const SizedBox(height: 2),
-        Image.asset(
-          'assets/images/Place.png',
-          width: 46,
-          fit: BoxFit.contain,
-        ),
+        Image.asset('assets/images/Place.png', width: 46, fit: BoxFit.contain),
       ],
     );
   }
@@ -169,10 +155,7 @@ class _EmailVerificationPageState
               onPressed: onPressed,
               style: OutlinedButton.styleFrom(
                 foregroundColor: _orange,
-                side: const BorderSide(
-                  color: _orange,
-                  width: 1.5,
-                ),
+                side: const BorderSide(color: _orange, width: 1.5),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -221,10 +204,7 @@ class _EmailVerificationPageState
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: 20,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400),
               child: Column(
@@ -303,11 +283,8 @@ class _EmailVerificationPageState
                   const SizedBox(height: 45),
 
                   _buildButton(
-                    text: _isChecking
-                        ? 'Vérification...'
-                        : "J'ai vérifié",
-                    onPressed:
-                        _isChecking ? null : _handleVerified,
+                    text: _isChecking ? 'Vérification...' : "J'ai vérifié",
+                    onPressed: _isChecking ? null : _handleVerified,
                   ),
 
                   const SizedBox(height: 14),
@@ -316,9 +293,7 @@ class _EmailVerificationPageState
                     text: _isResending
                         ? 'Envoi en cours...'
                         : "Renvoyer l'e-mail",
-                    onPressed: _isResending
-                        ? null
-                        : _handleResendEmail,
+                    onPressed: _isResending ? null : _handleResendEmail,
                     outlined: true,
                   ),
 
@@ -326,10 +301,7 @@ class _EmailVerificationPageState
 
                   TextButton(
                     onPressed: () {
-                      Navigator.pushReplacementNamed(
-                        context,
-                        '/inscription',
-                      );
+                      Navigator.pushReplacementNamed(context, '/inscription');
                     },
                     child: const Text(
                       'Utiliser une autre adresse e-mail',

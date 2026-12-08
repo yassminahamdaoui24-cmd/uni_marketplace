@@ -1,9 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'modifier_profil_page.dart';
-import '../../app_theme.dart';
+import '../../core/theme/app_theme.dart';
 import '../../services/auth_service.dart';
 
 class ProfilScreen extends StatelessWidget {

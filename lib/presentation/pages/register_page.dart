@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../widgets/auth_text_field.dart';
@@ -54,9 +53,7 @@ class _RegisterPageState extends State<RegisterPage> {
     final confirmation = _confirmPasswordController.text;
 
     setState(() {
-      _nameError = name.isEmpty
-          ? 'Veuillez entrer votre nom'
-          : null;
+      _nameError = name.isEmpty ? 'Veuillez entrer votre nom' : null;
 
       _firstNameError = firstName.isEmpty
           ? 'Veuillez entrer votre prénom'
@@ -64,12 +61,15 @@ class _RegisterPageState extends State<RegisterPage> {
 
       _phoneError = phone.isEmpty
           ? 'Veuillez entrer votre téléphone'
+          : !RegExp(r'^0[67][0-9]{8}$').hasMatch(phone)
+          ? 'Numéro invalide (10 chiffres, commence par 06 ou 07)'
           : null;
 
       _emailError =
-          !RegExp(r'^[^@\s]+@ump\.ac\.ma$',
-                  caseSensitive: false)
-              .hasMatch(email)
+          !RegExp(
+            r'^[^@\s]+@ump\.ac\.ma$',
+            caseSensitive: false,
+          ).hasMatch(email)
           ? 'Veuillez utiliser votre adresse e-mail universitaire UMP'
           : null;
 
@@ -78,11 +78,9 @@ class _RegisterPageState extends State<RegisterPage> {
           : null;
 
       if (confirmation.isEmpty) {
-        _confirmPasswordError =
-            'Veuillez confirmer votre mot de passe';
+        _confirmPasswordError = 'Veuillez confirmer votre mot de passe';
       } else if (password != confirmation) {
-        _confirmPasswordError =
-            'Les mots de passe ne correspondent pas';
+        _confirmPasswordError = 'Les mots de passe ne correspondent pas';
       } else {
         _confirmPasswordError = null;
       }
@@ -100,8 +98,7 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() => _isLoading = true);
 
     try {
-      final credential =
-          await AuthService.instance.verifierEmail(
+      final credential = await AuthService.instance.verifierEmail(
         nom: name,
         prenom: firstName,
         email: email,
@@ -121,10 +118,10 @@ class _RegisterPageState extends State<RegisterPage> {
         );
 
         Navigator.pushReplacementNamed(
-           context,
-           '/verification-email',
-           arguments: email.trim(),
-);
+          context,
+          '/verification-email',
+          arguments: email.trim(),
+        );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -138,11 +135,9 @@ class _RegisterPageState extends State<RegisterPage> {
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Une erreur est survenue : $e'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Une erreur est survenue : $e')));
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -182,10 +177,7 @@ class _RegisterPageState extends State<RegisterPage> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: 12,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400),
               child: Column(
@@ -291,8 +283,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       width: 205,
                       height: 46,
                       child: ElevatedButton(
-                        onPressed:
-                            _isLoading ? null : _handleRegister,
+                        onPressed: _isLoading ? null : _handleRegister,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _orange,
                           foregroundColor: Colors.white,
@@ -327,10 +318,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   const Text(
                     'Déjà un compte ?',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: _brown,
-                    ),
+                    style: TextStyle(fontSize: 13, color: _brown),
                   ),
 
                   Center(

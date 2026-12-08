@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app_theme.dart';
+import '../../core/theme/app_theme.dart';
 
 class ModifierProfilPage extends StatefulWidget {
   final String nom;
@@ -64,7 +64,7 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
       return 'Le téléphone est obligatoire';
     }
 
-    if (!RegExp(r'^\+?[0-9 ]{9,16}$').hasMatch(text)) {
+    if (!RegExp(r'^0[67][0-9]{8}$').hasMatch(text)) {
       return 'Numéro de téléphone invalide';
     }
 
