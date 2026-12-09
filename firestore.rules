@@ -69,22 +69,41 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    
     // Collection ANNONCES
     match /annonces/{annonceId} {
 
       allow read: if isVerifiedUser();
 
+      // Création : le numéro n'est accepté qu'avec l'accord du vendeur,
+      // et il doit être celui de son profil (users/{uid}.telephone)
       allow create: if isVerifiedUser()
-        && request.resource.data.vendeurId == request.auth.uid;
+        && request.resource.data.vendeurId == request.auth.uid
+        && (
+          (
+            request.resource.data.get('contactAutorise', false) == false
+            && request.resource.data.get('telephoneVendeur', '') == ''
+          )
+          ||
+          (
+            request.resource.data.get('contactAutorise', false) == true
+            && request.resource.data.get('telephoneVendeur', '') ==
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.telephone
+          )
+        );
 
+      // Modification : le numéro et l'accord ne changent jamais
       allow update: if isVerifiedUser()
         && resource.data.vendeurId == request.auth.uid
-        && request.resource.data.vendeurId == resource.data.vendeurId;
+        && request.resource.data.vendeurId == resource.data.vendeurId
+        && request.resource.data.get('telephoneVendeur', '')
+          == resource.data.get('telephoneVendeur', '')
+        && request.resource.data.get('contactAutorise', false)
+          == resource.data.get('contactAutorise', false);
 
       allow delete: if isVerifiedUser()
         && resource.data.vendeurId == request.auth.uid;
     }
-
     // Collection FAVORIS : users/{userId}/favoris/{annonceId}
     match /users/{userId}/favoris/{annonceId} {
 
