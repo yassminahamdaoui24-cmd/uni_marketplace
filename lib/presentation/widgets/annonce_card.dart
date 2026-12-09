@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'annonce_image.dart';
 
 import 'package:flutter/material.dart';
 
@@ -30,35 +30,9 @@ class AnnonceCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // IMAGE DU PRODUIT
-            Expanded(
+                        Expanded(
               flex: 5,
-              child: annonce.imageUrl.isNotEmpty
-                  ? (annonce.imageUrl.startsWith('http')
-                        ? Image.network(
-                            annonce.imageUrl,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Center(
-                              child: Icon(Icons.image, size: 45),
-                            ),
-                          )
-                        : Image.file(
-                            File(annonce.imageUrl),
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Center(
-                              child: Icon(Icons.image, size: 45),
-                            ),
-                          ))
-                  : Container(
-                      width: double.infinity,
-                      color: const Color(0xFFF5EBDD),
-                      child: const Icon(
-                        Icons.image_outlined,
-                        size: 45,
-                        color: Color(0xFF824C35),
-                      ),
-                    ),
+              child: AnnonceImage(imageUrl: annonce.imageUrl),
             ),
 
             // INFORMATIONS DU PRODUIT
