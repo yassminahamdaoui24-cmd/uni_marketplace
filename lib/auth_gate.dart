@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'presentation/pages/login_page.dart';
 import 'presentation/pages/catalogue_screen.dart';
 import 'presentation/pages/email_verification_page.dart';
+
 class AuthGate extends StatelessWidget {
   AuthGate({super.key});
 
@@ -13,7 +14,7 @@ class AuthGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
-      stream: _auth.authStateChanges(),
+      stream: _auth.userChanges(),
       builder: (context, snapshot) {
 
         // Chargement de l'etat d'authentification
@@ -34,11 +35,11 @@ class AuthGate extends StatelessWidget {
         final user = snapshot.data!;
 
         // Verification de l'email
-if (!user.emailVerified) {
-  return EmailVerificationPage(
-    email: user.email,
-  );
-}
+        if (!user.emailVerified) {
+          return EmailVerificationPage(
+            email: user.email ?? '',
+          );
+        }
 
         // Utilisateur connecte et email verifie
         return CatalogueScreen();

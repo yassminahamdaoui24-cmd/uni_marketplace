@@ -94,12 +94,13 @@ class _EmailVerificationPageState
       if (!mounted) return;
 
       if (isVerified) {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/connexion',
-          (route) => false,
-        );
-      } else {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text('Votre adresse e-mail est vérifiée.'),
+      backgroundColor: _brown,
+    ),
+  );
+} else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(

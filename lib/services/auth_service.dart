@@ -47,7 +47,7 @@ class AuthService {
     try {
       // 1. Création du compte Firebase Authentication
       final credential = await _auth.createUserWithEmailAndPassword(
-         email: email.trim().toLowerCase(),
+        email: email.trim().toLowerCase(),
         password: password,
       );
 
@@ -117,9 +117,9 @@ class AuthService {
         );
       }
 
+      // L'utilisateur reste connecté pour pouvoir
+      // renvoyer l'email de vérification.
       if (!user.emailVerified) {
-        await _auth.signOut();
-
         return const AuthResult(
           success: false,
           message: 'Votre e-mail n’est pas encore vérifié.',
@@ -159,7 +159,8 @@ class AuthService {
         return credential;
       }
 
-      await _auth.signOut();
+      // Ne pas déconnecter l'utilisateur non vérifié.
+      // Il reste connecté pour pouvoir renvoyer l'email.
       return null;
 
     } on FirebaseAuthException catch (e) {
@@ -208,5 +209,5 @@ class AuthService {
     await _auth.sendPasswordResetEmail(
       email: email.trim(),
     );
-  } 
+  }
 }

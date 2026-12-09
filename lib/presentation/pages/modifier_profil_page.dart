@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../app_theme.dart';
+import '../../core/theme/app_theme.dart';
+import '../../services/profile_service.dart';
 
 class ModifierProfilPage extends StatefulWidget {
   final String nom;
@@ -22,6 +23,7 @@ class ModifierProfilPage extends StatefulWidget {
 
 class _ModifierProfilPageState extends State<ModifierProfilPage> {
   final _formKey = GlobalKey<FormState>();
+  bool _isSaving = false;
 
   late final TextEditingController _nomController;
   late final TextEditingController _prenomController;
@@ -71,22 +73,48 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
     return null;
   }
 
-  void _enregistrer() {
-    if (!_formKey.currentState!.validate()) return;
+ Future<void> _enregistrer() async {
+  if (!_formKey.currentState!.validate()) return;
 
-    // À connecter au Backend de Rihab.
-    // Ne pas annoncer un succès avant la sauvegarde Firestore.
+  setState(() {
+    _isSaving = true;
+  });
+
+  try {
+    await ProfileService.instance.updateProfile(
+      nom: _nomController.text,
+      prenom: _prenomController.text,
+      telephone: _telephoneController.text,
+    );
+
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text(
-          'Formulaire valide. Enregistrement Firebase '
-          'pas encore connecté.',
-        ),
+        content: Text('Profil modifié avec succès.'),
+        backgroundColor: Colors.green,
+      ),
+    );
+
+    Navigator.pop(context);
+
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Erreur lors de la modification : $e'),
         backgroundColor: AppTheme.terracotta,
       ),
     );
+  } finally {
+    if (mounted) {
+      setState(() {
+        _isSaving = false;
+      });
+    }
   }
+}
 
   Widget _champ({
     required String label,
@@ -220,16 +248,25 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
 
               const SizedBox(height: 24),
 
-              ElevatedButton.icon(
-                onPressed: _enregistrer,
-                icon: const Icon(Icons.save_outlined),
-                label: const Text('Enregistrer'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.brunFonce,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 17),
-                ),
-              ),
+             ElevatedButton.icon(
+  onPressed: _isSaving ? null : _enregistrer,
+  icon: _isSaving
+      ? const SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: Colors.white,
+          ),
+        )
+      : const Icon(Icons.save_outlined),
+  label: Text(_isSaving ? 'Enregistrement...' : 'Enregistrer'),
+  style: ElevatedButton.styleFrom(
+    backgroundColor: AppTheme.brunFonce,
+    foregroundColor: Colors.white,
+    padding: const EdgeInsets.symmetric(vertical: 17),
+  ),
+),
 
               const SizedBox(height: 12),
 
