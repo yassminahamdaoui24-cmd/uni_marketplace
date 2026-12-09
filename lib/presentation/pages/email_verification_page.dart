@@ -88,10 +88,11 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       if (!mounted) return;
 
       if (isVerified) {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/catalogue',
-          (route) => false,
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Votre adresse e-mail est vérifiée.'),
+            backgroundColor: _brown,
+          ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(

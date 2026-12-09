@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../services/profile_service.dart';
 
 class ModifierProfilPage extends StatefulWidget {
   final String nom;
@@ -22,6 +23,7 @@ class ModifierProfilPage extends StatefulWidget {
 
 class _ModifierProfilPageState extends State<ModifierProfilPage> {
   final _formKey = GlobalKey<FormState>();
+  bool _isSaving = false;
 
   late final TextEditingController _nomController;
   late final TextEditingController _prenomController;
@@ -65,27 +67,53 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
     }
 
     if (!RegExp(r'^0[67][0-9]{8}$').hasMatch(text)) {
-      return 'Numéro de téléphone invalide';
+      return 'Numéro invalide (10 chiffres, commence par 06 ou 07)';
     }
 
     return null;
   }
 
-  void _enregistrer() {
+  Future<void> _enregistrer() async {
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
 
-    // À connecter au Backend de Rihab.
-    // Ne pas annoncer un succès avant la sauvegarde Firestore.
+    setState(() {
+      _isSaving = true;
+    });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Formulaire valide. Enregistrement Firebase '
-          'pas encore connecté.',
+    try {
+      await ProfileService.instance.updateProfile(
+        nom: _nomController.text.trim(),
+        prenom: _prenomController.text.trim(),
+        telephone: _telephoneController.text.trim(),
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profil modifié avec succès.'),
+          backgroundColor: Colors.green,
         ),
-        backgroundColor: AppTheme.terracotta,
-      ),
-    );
+      );
+
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur lors de la modification : $e'),
+          backgroundColor: AppTheme.terracotta,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
   }
 
   Widget _champ({
@@ -221,9 +249,18 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
               const SizedBox(height: 24),
 
               ElevatedButton.icon(
-                onPressed: _enregistrer,
-                icon: const Icon(Icons.save_outlined),
-                label: const Text('Enregistrer'),
+                onPressed: _isSaving ? null : _enregistrer,
+                icon: _isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(_isSaving ? 'Enregistrement...' : 'Enregistrer'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.brunFonce,
                   foregroundColor: Colors.white,
@@ -234,7 +271,7 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
               const SizedBox(height: 12),
 
               OutlinedButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: _isSaving ? null : () => Navigator.pop(context),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppTheme.terracotta,
                   side: const BorderSide(color: AppTheme.terracotta),

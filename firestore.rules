@@ -1,0 +1,122 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Vérifier que l'utilisateur possède un email UMP
+    function isUmpEmail() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('^[^@]+@ump\\.ac\\.ma$');
+    }
+
+    // Vérifier que l'utilisateur est connecté et son email vérifié
+    function isVerifiedUser() {
+      return isUmpEmail()
+        && request.auth.token.email_verified == true;
+    }
+
+    // Collection USERS
+    match /users/{userId} {
+
+      // Création du profil : autorisée même avant vérification email
+      allow create: if isUmpEmail()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasAll([
+          'uid',
+          'nom',
+          'prenom',
+          'email',
+          'telephone',
+          'role',
+          'estSuspendu',
+          'dateInscription'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'nom',
+          'prenom',
+          'email',
+          'telephone',
+          'role',
+          'estSuspendu',
+          'dateInscription'
+        ])
+        && request.resource.data.uid == userId
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.nom is string
+        && request.resource.data.prenom is string
+        && request.resource.data.telephone is string
+        && request.resource.data.role == 'etudiant'
+        && request.resource.data.estSuspendu == false
+        && request.resource.data.dateInscription == request.time;
+
+      // Lecture du profil personnel
+      allow read: if isVerifiedUser()
+        && request.auth.uid == userId;
+
+      // Modification uniquement du nom, prénom et téléphone
+      allow update: if isVerifiedUser()
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'nom',
+            'prenom',
+            'telephone'
+          ]);
+
+      // Suppression du profil interdite
+      allow delete: if false;
+    }
+
+    // Collection ANNONCES
+    match /annonces/{annonceId} {
+
+      allow read: if isVerifiedUser();
+
+      allow create: if isVerifiedUser()
+        && request.resource.data.vendeurId == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && resource.data.vendeurId == request.auth.uid
+        && request.resource.data.vendeurId == resource.data.vendeurId;
+
+      allow delete: if isVerifiedUser()
+        && resource.data.vendeurId == request.auth.uid;
+    }
+
+    // Collection FAVORIS : users/{userId}/favoris/{annonceId}
+    match /users/{userId}/favoris/{annonceId} {
+
+      allow read: if isVerifiedUser()
+        && request.auth.uid == userId;
+
+      allow create: if isVerifiedUser()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasAll([
+          'annonceId',
+          'uid',
+          'dateAjout'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'annonceId',
+          'uid',
+          'dateAjout'
+        ])
+        && request.resource.data.uid == userId
+        && request.resource.data.annonceId == annonceId
+        && request.resource.data.dateAjout is string;
+
+      // Un favori n'est jamais modifié : on le retire ou on le rajoute
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && request.auth.uid == userId;
+    }
+
+    // Refuser les accès aux autres collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
