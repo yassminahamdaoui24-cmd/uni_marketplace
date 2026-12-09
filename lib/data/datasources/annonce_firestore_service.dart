@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../core/utils/image_utils.dart';
 import '../models/annonce_model.dart';
 
 class AnnonceException implements Exception {
@@ -23,14 +24,30 @@ class AnnonceFirestoreService {
     AnnonceModel.statutVendue,
   ];
 
+  /// Accepte : pas d'image, un lien web, ou une photo encodée (ImageUtils).
+  void _verifierImage(String valeur) {
+    final image = valeur.trim();
+    if (image.isEmpty) return;
+    final lienWeb = image.startsWith('http://') || image.startsWith('https://');
+    if (!lienWeb && !ImageUtils.estDataUri(image)) {
+      throw AnnonceException(
+        "Image invalide : utilise un lien web ou une photo encodée.",
+      );
+    }
+    if (image.length > ImageUtils.tailleMaxTexte) {
+      throw AnnonceException("Image trop lourde pour être enregistrée.");
+    }
+  }
+
   /// Ajoute une annonce et retourne son identifiant.
-  Future<String> ajouter(AnnonceModel annonce) async {
+    Future<String> ajouter(AnnonceModel annonce) async {
     if (annonce.vendeurId.isEmpty) {
       throw AnnonceException("Le vendeur est obligatoire.");
     }
     if (!_statutsValides.contains(annonce.statut)) {
       throw AnnonceException("Statut invalide : ${annonce.statut}.");
     }
+    _verifierImage(annonce.imageUrl);
     try {
       final ref = _annonces.doc();
       await ref.set({...annonce.toMap(), 'id': ref.id});
@@ -39,7 +56,6 @@ class AnnonceFirestoreService {
       throw AnnonceException("Erreur d'écriture : ${e.message}");
     }
   }
-
   /// Retourne les annonces, la plus récente d'abord (liste vide s'il n'y en a aucune).
   /// Avec [seulementDisponibles], les annonces vendues sont exclues.
   Future<List<AnnonceModel>> recupererTout({
@@ -84,6 +100,9 @@ class AnnonceFirestoreService {
       ..remove('vendeurId');
     if (modifs.isEmpty) {
       throw AnnonceException("Aucun champ à modifier.");
+    }
+    if (modifs.containsKey('imageUrl')) {
+      _verifierImage('${modifs['imageUrl']}');
     }
     if (modifs.containsKey('statut') &&
         !_statutsValides.contains(modifs['statut'])) {
