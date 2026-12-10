@@ -66,55 +66,55 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
       return 'Le téléphone est obligatoire';
     }
 
-    if (!RegExp(r'^\+?[0-9 ]{9,16}$').hasMatch(text)) {
-      return 'Numéro de téléphone invalide';
+    if (!RegExp(r'^0[67][0-9]{8}$').hasMatch(text)) {
+      return 'Numéro invalide (10 chiffres, commence par 06 ou 07)';
     }
 
     return null;
   }
 
- Future<void> _enregistrer() async {
-  if (!_formKey.currentState!.validate()) return;
+  Future<void> _enregistrer() async {
+    if (_isSaving) return;
+    if (!_formKey.currentState!.validate()) return;
 
-  setState(() {
-    _isSaving = true;
-  });
+    setState(() {
+      _isSaving = true;
+    });
 
-  try {
-    await ProfileService.instance.updateProfile(
-      nom: _nomController.text,
-      prenom: _prenomController.text,
-      telephone: _telephoneController.text,
-    );
+    try {
+      await ProfileService.instance.updateProfile(
+        nom: _nomController.text.trim(),
+        prenom: _prenomController.text.trim(),
+        telephone: _telephoneController.text.trim(),
+      );
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Profil modifié avec succès.'),
-        backgroundColor: Colors.green,
-      ),
-    );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profil modifié avec succès.'),
+          backgroundColor: Colors.green,
+        ),
+      );
 
-    Navigator.pop(context);
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
 
-  } catch (e) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Erreur lors de la modification : $e'),
-        backgroundColor: AppTheme.terracotta,
-      ),
-    );
-  } finally {
-    if (mounted) {
-      setState(() {
-        _isSaving = false;
-      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur lors de la modification : $e'),
+          backgroundColor: AppTheme.terracotta,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
     }
   }
-}
 
   Widget _champ({
     required String label,
@@ -248,30 +248,30 @@ class _ModifierProfilPageState extends State<ModifierProfilPage> {
 
               const SizedBox(height: 24),
 
-             ElevatedButton.icon(
-  onPressed: _isSaving ? null : _enregistrer,
-  icon: _isSaving
-      ? const SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: Colors.white,
-          ),
-        )
-      : const Icon(Icons.save_outlined),
-  label: Text(_isSaving ? 'Enregistrement...' : 'Enregistrer'),
-  style: ElevatedButton.styleFrom(
-    backgroundColor: AppTheme.brunFonce,
-    foregroundColor: Colors.white,
-    padding: const EdgeInsets.symmetric(vertical: 17),
-  ),
-),
+              ElevatedButton.icon(
+                onPressed: _isSaving ? null : _enregistrer,
+                icon: _isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(_isSaving ? 'Enregistrement...' : 'Enregistrer'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.brunFonce,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 17),
+                ),
+              ),
 
               const SizedBox(height: 12),
 
               OutlinedButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: _isSaving ? null : () => Navigator.pop(context),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppTheme.terracotta,
                   side: const BorderSide(color: AppTheme.terracotta),
