@@ -35,6 +35,8 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _handleLogin() async {
+    if (_isLoading) return;
+
     setState(() {
       _errorMessage = null;
       _emailError = null;
@@ -68,33 +70,96 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+    });
 
-    final result = await AuthService.instance.login(
-      email: email,
-      password: password,
-    );
+    try {
+      final result = await AuthService.instance.login(
+        email: email,
+        password: password,
+      );
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    setState(() => _isLoading = false);
+      if (result.isOffline) {
+        setState(() {
+          _isOffline = true;
+        });
+        return;
+      }
 
-    if (result.isOffline) {
-      setState(() => _isOffline = true);
-      return;
+      if (result.isEmailNotVerified) {
+        setState(() {
+          _emailNotVerified = true;
+        });
+        return;
+      }
+
+      if (!result.success) {
+        setState(() {
+          _errorMessage = result.message;
+        });
+        return;
+      }
+
+      Navigator.pushReplacementNamed(context, '/catalogue');
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = 'Une erreur est survenue lors de la connexion.';
+      });
+
+      debugPrint('ERREUR LOGIN: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
+  }
 
-    if (result.isEmailNotVerified) {
-      setState(() => _emailNotVerified = true);
-      return;
+  // Renvoi de l'e-mail de vérification via AuthService de Rihab
+  Future<void> _handleResendEmail() async {
+    if (_isLoading || !_emailNotVerified) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await AuthService.instance.resendVerificationEmail();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Demande de renvoi traitée. Vérifiez votre boîte e-mail.",
+          ),
+          backgroundColor: _brown,
+        ),
+      );
+    } catch (e) {
+      debugPrint('ERREUR RESEND EMAIL: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Impossible de renvoyer l'e-mail : $e"),
+          backgroundColor: _brown,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
-
-    if (!result.success) {
-      setState(() => _errorMessage = result.message);
-      return;
-    }
-
-    Navigator.pushReplacementNamed(context, '/catalogue');
   }
 
   Widget _buildLogo() {
@@ -174,10 +239,12 @@ class _LoginPageState extends State<LoginPage> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final topSpace = (constraints.maxHeight * 0.07).clamp(20.0, 60.0);
+
             final buttonSpace = (constraints.maxHeight * 0.07).clamp(
               28.0,
               64.0,
             );
+
             final signupSpace = (constraints.maxHeight * 0.07).clamp(
               30.0,
               68.0,
@@ -218,9 +285,12 @@ class _LoginPageState extends State<LoginPage> {
                           icon: Icons.wifi_off_rounded,
                           color: Colors.red.shade700,
                           backgroundColor: Colors.red.shade50,
-                          message: 'Pas de connexion Internet.\nVérifiez votre connexion et réessayez.',
+                          message:
+                              'Pas de connexion Internet.\n'
+                              'Vérifiez votre connexion et réessayez.',
                         ),
 
+                      // Etat Email non vérifié
                       if (_emailNotVerified)
                         Container(
                           margin: const EdgeInsets.only(bottom: 14),
@@ -257,9 +327,12 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                 ],
                               ),
+
                               const SizedBox(height: 6),
+
                               const Text(
-                                'Veuillez vérifier votre adresse e-mail\nuniversitaire.',
+                                'Veuillez vérifier votre adresse e-mail\n'
+                                'universitaire.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 13,
@@ -267,21 +340,18 @@ class _LoginPageState extends State<LoginPage> {
                                   color: Color(0xFF824C35),
                                 ),
                               ),
+
                               const SizedBox(height: 5),
+
                               TextButton(
-                                onPressed: () {
-                                  // Rihab connectera le renvoi au Backend.
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        "Renvoi de l'e-mail en attente du Backend.",
-                                      ),
-                                    ),
-                                  );
-                                },
-                                child: const Text(
-                                  "Renvoyer l'email",
-                                  style: TextStyle(
+                                onPressed: _isLoading
+                                    ? null
+                                    : _handleResendEmail,
+                                child: Text(
+                                  _isLoading
+                                      ? 'Envoi en cours...'
+                                      : "Renvoyer l'email",
+                                  style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
                                     color: Color(0xFF824C35),
@@ -292,6 +362,7 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
 
+                      // Etat Erreur
                       if (_errorMessage != null)
                         _buildStatusBanner(
                           icon: Icons.error_outline_rounded,
@@ -300,6 +371,7 @@ class _LoginPageState extends State<LoginPage> {
                           message: _errorMessage!,
                         ),
 
+                      // Champ Email
                       AuthTextField(
                         figmaStyle: true,
                         label: 'Adresse e-mail universitaire',
@@ -312,6 +384,7 @@ class _LoginPageState extends State<LoginPage> {
 
                       const SizedBox(height: 12),
 
+                      // Champ Mot de passe
                       AuthTextField(
                         figmaStyle: true,
                         label: 'Mot de passe',
@@ -322,6 +395,7 @@ class _LoginPageState extends State<LoginPage> {
                         enabled: !_isLoading,
                       ),
 
+                      // Mot de passe oublié
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
@@ -348,7 +422,7 @@ class _LoginPageState extends State<LoginPage> {
                                   );
                                 },
                           child: const Text(
-                            'Mot de passe oubli\u00E9 ?',
+                            'Mot de passe oublié ?',
                             style: TextStyle(
                               color: _orange,
                               fontSize: 12,
@@ -360,7 +434,7 @@ class _LoginPageState extends State<LoginPage> {
 
                       SizedBox(height: buttonSpace),
 
-                      // Bouton Connexion + Loading
+                      // Bouton Connexion
                       Center(
                         child: SizedBox(
                           width: 205,
