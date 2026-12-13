@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/models/annonce_model.dart';
+import '../widgets/annonce_image.dart';
 
 class DetailAnnonceScreen extends StatefulWidget {
   final AnnonceModel? annonce;
@@ -86,25 +87,10 @@ class _DetailAnnonceScreenState extends State<DetailAnnonceScreen> {
                     color: creme,
                     borderRadius: BorderRadius.circular(18),
                   ),
-                  child: produit.imageUrl.isNotEmpty
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: Image.network(
-                            produit.imageUrl,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Icon(
-                              Icons.image_outlined,
-                              size: 75,
-                              color: terracotta,
-                            ),
-                          ),
-                        )
-                      : const Icon(
-                          Icons.image_outlined,
-                          size: 75,
-                          color: terracotta,
-                        ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: AnnonceImage(imageUrl: produit.imageUrl, height: 240),
+                  ),
                 ),
 
                 // STATUT
