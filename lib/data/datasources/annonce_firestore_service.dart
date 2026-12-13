@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../core/utils/image_utils.dart';
+import '../../core/utils/telephone_utils.dart';
 import '../models/annonce_model.dart';
 
 class AnnonceException implements Exception {
@@ -40,7 +41,7 @@ class AnnonceFirestoreService {
   }
 
   /// Ajoute une annonce et retourne son identifiant.
-    Future<String> ajouter(AnnonceModel annonce) async {
+  Future<String> ajouter(AnnonceModel annonce) async {
     if (annonce.vendeurId.isEmpty) {
       throw AnnonceException("Le vendeur est obligatoire.");
     }
@@ -48,6 +49,10 @@ class AnnonceFirestoreService {
       throw AnnonceException("Statut invalide : ${annonce.statut}.");
     }
     _verifierImage(annonce.imageUrl);
+    if (annonce.contactAutorise &&
+        !TelephoneUtils.estValide(annonce.telephoneVendeur)) {
+      throw AnnonceException("Numéro de téléphone invalide.");
+    }
     try {
       final ref = _annonces.doc();
       await ref.set({...annonce.toMap(), 'id': ref.id});
@@ -56,6 +61,7 @@ class AnnonceFirestoreService {
       throw AnnonceException("Erreur d'écriture : ${e.message}");
     }
   }
+
   /// Retourne les annonces, la plus récente d'abord (liste vide s'il n'y en a aucune).
   /// Avec [seulementDisponibles], les annonces vendues sont exclues.
   Future<List<AnnonceModel>> recupererTout({
