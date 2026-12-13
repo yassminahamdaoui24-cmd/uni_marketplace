@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../widgets/annonce_card.dart';
-import '../../services/mock_annonces.dart';
-import 'detail_annonce_screen.dart';
+import '../widgets/produits_populaires.dart';
 import 'recherche_screen.dart';
 
 class CatalogueScreen extends StatelessWidget {
@@ -124,33 +122,9 @@ class CatalogueScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 14),
-
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: mockAnnonces.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 0.65,
-              ),
-              itemBuilder: (context, index) {
-                return AnnonceCard(
-                  annonce: mockAnnonces[index],
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            DetailAnnonceScreen(annonce: mockAnnonces[index]),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+                        const ProduitsPopulaires(),
+                    
+                  
           ],
         ),
       ),
