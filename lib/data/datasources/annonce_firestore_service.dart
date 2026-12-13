@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../core/utils/telephone_utils.dart';
 import '../models/annonce_model.dart';
 
 class AnnonceException implements Exception {
@@ -30,6 +31,10 @@ class AnnonceFirestoreService {
     }
     if (!_statutsValides.contains(annonce.statut)) {
       throw AnnonceException("Statut invalide : ${annonce.statut}.");
+    }
+    if (annonce.contactAutorise &&
+        !TelephoneUtils.estValide(annonce.telephoneVendeur)) {
+      throw AnnonceException("Numéro de téléphone invalide.");
     }
     try {
       final ref = _annonces.doc();
