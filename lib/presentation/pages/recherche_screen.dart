@@ -76,7 +76,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
 
   static const Color brun = Color(0xFF3E2922);
   static const Color terracotta = Color(0xFF824C35);
-  static const Color creme = Color(0xFFEFE2CB);
+
   static const Color beige = Color(0xFFF5EBDD);
 
   @override
@@ -124,7 +124,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
             const SizedBox(height: 8),
 
             DropdownButtonFormField<String>(
-              value: selectedCategory,
+              initialValue: selectedCategory,
               decoration: InputDecoration(
                 filled: true,
                 fillColor: Colors.white,
@@ -208,7 +208,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
             const SizedBox(height: 8),
 
             DropdownButtonFormField<String>(
-              value: selectedSort,
+              initialValue: selectedSort,
               decoration: InputDecoration(
                 filled: true,
                 fillColor: Colors.white,

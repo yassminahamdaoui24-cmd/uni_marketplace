@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../data/models/annonce_model.dart';
 import '../widgets/annonce_image.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../../data/datasources/favori_firestore_service.dart';
 
 class DetailAnnonceScreen extends StatefulWidget {
   final AnnonceModel? annonce;
@@ -15,11 +18,45 @@ class DetailAnnonceScreen extends StatefulWidget {
 class _DetailAnnonceScreenState extends State<DetailAnnonceScreen> {
   static const Color brun = Color(0xFF3E2922);
   static const Color terracotta = Color(0xFF824C35);
-  static const Color caramel = Color(0xFFC98249);
   static const Color creme = Color(0xFFEFE2CB);
   static const Color beige = Color(0xFFF5EBDD);
 
   bool estFavori = false;
+bool chargementFavori = false;
+
+final FavoriFirestoreService _favoriService =
+    FavoriFirestoreService();
+
+@override
+void initState() {
+  super.initState();
+  _chargerEtatFavori();
+}
+
+Future<void> _chargerEtatFavori() async {
+  final annonce = widget.annonce;
+  final user = FirebaseAuth.instance.currentUser;
+
+
+  if (annonce == null || user == null || annonce.id.isEmpty) {
+    return;
+  }
+
+  try {
+    final resultat = await _favoriService.estFavori(
+      user.uid,
+      annonce.id,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      estFavori = resultat;
+    });
+  } catch (e) {
+    debugPrint('Erreur chargement favori : $e');
+  }
+}
 
   @override
   Widget build(BuildContext context) {
@@ -57,17 +94,73 @@ class _DetailAnnonceScreenState extends State<DetailAnnonceScreen> {
             },
             icon: const Icon(Icons.share_outlined),
           ),
-          IconButton(
-            onPressed: () {
-              setState(() {
-                estFavori = !estFavori;
-              });
-            },
-            icon: Icon(
-              estFavori ? Icons.favorite : Icons.favorite_border,
-              color: terracotta,
-            ),
-          ),
+         IconButton(
+  onPressed: chargementFavori
+      ? null
+      : () async {
+          final user = FirebaseAuth.instance.currentUser;
+final messenger = ScaffoldMessenger.of(context);
+
+          if (user == null) {
+            messenger.showSnackBar(
+              const SnackBar(
+                content: Text('Connectez-vous pour gérer vos favoris.'),
+              ),
+            );
+            return;
+          }
+
+          if (produit.id.isEmpty) {
+            messenger.showSnackBar(
+              const SnackBar(
+                content: Text('Identifiant de l’annonce invalide.'),
+              ),
+            );
+            return;
+          }
+
+
+          setState(() => chargementFavori = true);
+
+          try {
+            if (estFavori) {
+              await _favoriService.retirer(user.uid, produit.id);
+            } else {
+              await _favoriService.ajouter(user.uid, produit.id);
+            }
+
+            if (!mounted) return;
+
+            setState(() {
+              estFavori = !estFavori;
+            });
+
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text(
+                  estFavori
+                      ? 'Ajouté aux favoris.'
+                      : 'Retiré des favoris.',
+                ),
+              ),
+            );
+          } catch (e) {
+            if (!mounted) return;
+
+            messenger.showSnackBar(
+              SnackBar(content: Text('Erreur : $e')),
+            );
+          } finally {
+            if (mounted) {
+              setState(() => chargementFavori = false);
+            }
+          }
+        },
+  icon: Icon(
+    estFavori ? Icons.favorite : Icons.favorite_border,
+    color: terracotta,
+  ),
+),
         ],
       ),
 

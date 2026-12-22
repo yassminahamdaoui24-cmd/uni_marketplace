@@ -1,11 +1,15 @@
-import 'package:flutter/material.dart';
-
-import '../../data/models/annonce_model.dart';
-import '../../services/mock_annonces.dart';
-
 import 'dart:io';
 
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+
+import '../../core/utils/image_utils.dart';
+import '../../core/utils/telephone_utils.dart';
+import '../../data/datasources/annonce_firestore_service.dart';
+import '../../data/models/annonce_model.dart';
+import '../../services/profile_service.dart';
 
 class PublicationScreen extends StatefulWidget {
   const PublicationScreen({super.key});
@@ -25,22 +29,16 @@ class _PublicationScreenState extends State<PublicationScreen> {
   static const Color beige = Color(0xFFF5EBDD);
 
   final _formKey = GlobalKey<FormState>();
-
   final titreController = TextEditingController();
   final descriptionController = TextEditingController();
   final prixController = TextEditingController();
 
+  final AnnonceFirestoreService _annonceService =
+      AnnonceFirestoreService();
+
   String? categorieSelectionnee;
-
-  Future<void> choisirImage() async {
-    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-
-    if (image != null) {
-      setState(() {
-        imageSelectionnee = File(image.path);
-      });
-    }
-  }
+  bool contactAutorise = false;
+  bool publicationEnCours = false;
 
   final List<String> categories = [
     'Matériel informatique',
@@ -49,43 +47,136 @@ class _PublicationScreenState extends State<PublicationScreen> {
     'Fournitures',
   ];
 
-  @override
-  void dispose() {
-    titreController.dispose();
-    descriptionController.dispose();
-    prixController.dispose();
-    super.dispose();
+  Future<void> choisirImage() async {
+    try {
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+        maxWidth: 1280,
+      );
+
+      if (image != null && mounted) {
+        setState(() {
+          imageSelectionnee = File(image.path);
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Impossible de choisir la photo : $e')),
+      );
+    }
   }
 
-  void publierAnnonce() {
+  void afficherMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> publierAnnonce() async {
+    if (publicationEnCours) return;
     if (!_formKey.currentState!.validate()) return;
 
-    final nouvelleAnnonce = AnnonceModel(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      titre: titreController.text.trim(),
-      description: descriptionController.text.trim(),
-      prix: double.parse(prixController.text.trim()),
-      categorie: categorieSelectionnee!,
-      imageUrl: imageSelectionnee?.path ?? '',
-      vendeurId: 'user1',
-      datePublication: DateTime.now(),
-      statut: AnnonceModel.statutDisponible,
-    );
+    final user = FirebaseAuth.instance.currentUser;
 
-    mockAnnonces.add(nouvelleAnnonce);
+    if (user == null) {
+      afficherMessage('Connectez-vous pour publier une annonce.');
+      return;
+    }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Annonce publiée avec succès !')),
-    );
+    try {
+      await user.reload();
+      final utilisateur = FirebaseAuth.instance.currentUser;
 
-    titreController.clear();
-    descriptionController.clear();
-    prixController.clear();
+      if (utilisateur == null || !utilisateur.emailVerified) {
+        afficherMessage('Vérifiez votre adresse e-mail avant de publier.');
+        return;
+      }
 
-    setState(() {
-      categorieSelectionnee = null;
-      imageSelectionnee = null;
-    });
+      final email = utilisateur.email?.toLowerCase() ?? '';
+
+if (!email.endsWith('@ump.ac.ma')) {
+  afficherMessage('Seuls les comptes UMP sont autorisés.');
+  return;
+}
+
+      setState(() => publicationEnCours = true);
+
+      String telephone = '';
+
+      if (contactAutorise) {
+        final profil = await ProfileService.instance.getProfile().first;
+        final donnees = profil.data();
+
+        if (donnees == null) {
+          throw Exception('Profil utilisateur introuvable.');
+        }
+
+        telephone = TelephoneUtils.nettoyer(
+          (donnees['telephone'] ?? '').toString(),
+        );
+
+        if (!TelephoneUtils.estValide(telephone)) {
+          throw Exception(
+            'Ajoutez un numéro marocain valide dans votre profil.',
+          );
+        }
+      }
+
+      String imageUrl = '';
+
+      if (imageSelectionnee != null) {
+        final octets = await imageSelectionnee!.readAsBytes();
+        imageUrl = ImageUtils.encoder(octets);
+      }
+
+      final nouvelleAnnonce = AnnonceModel(
+        id: '',
+        titre: titreController.text.trim(),
+        description: descriptionController.text.trim(),
+        prix: double.parse(prixController.text.trim().replaceAll(',', '.')),
+        categorie: categorieSelectionnee!,
+        imageUrl: imageUrl,
+        vendeurId: utilisateur.uid,
+        datePublication: DateTime.now(),
+        statut: AnnonceModel.statutDisponible,
+        telephoneVendeur: contactAutorise ? telephone : '',
+        contactAutorise: contactAutorise,
+      );
+
+      await _annonceService.ajouter(nouvelleAnnonce);
+
+      if (!mounted) return;
+
+      titreController.clear();
+      descriptionController.clear();
+      prixController.clear();
+
+      setState(() {
+        categorieSelectionnee = null;
+        imageSelectionnee = null;
+        contactAutorise = false;
+      });
+
+      afficherMessage('Annonce publiée avec succès !');
+    } on ImageException catch (e) {
+      if (mounted) afficherMessage(e.message);
+    } on AnnonceException catch (e) {
+      if (mounted) afficherMessage(e.message);
+    } on FirebaseException catch (e) {
+      if (mounted) {
+        afficherMessage('Erreur Firebase : ${e.message ?? e.code}');
+      }
+    } catch (e) {
+      if (mounted) {
+        afficherMessage(e.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => publicationEnCours = false);
+      }
+    }
   }
 
   InputDecoration decoration(String label, IconData icon) {
@@ -103,6 +194,14 @@ class _PublicationScreenState extends State<PublicationScreen> {
         borderSide: const BorderSide(color: terracotta, width: 1.5),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    titreController.dispose();
+    descriptionController.dispose();
+    prixController.dispose();
+    super.dispose();
   }
 
   @override
@@ -139,7 +238,6 @@ class _PublicationScreenState extends State<PublicationScreen> {
                 style: TextStyle(color: brun),
               ),
               const SizedBox(height: 22),
-
               GestureDetector(
                 onTap: choisirImage,
                 child: Container(
@@ -175,14 +273,16 @@ class _PublicationScreenState extends State<PublicationScreen> {
                             SizedBox(height: 4),
                             Text(
                               'Choisir depuis la galerie',
-                              style: TextStyle(color: terracotta, fontSize: 12),
+                              style: TextStyle(
+                                color: terracotta,
+                                fontSize: 12,
+                              ),
                             ),
                           ],
                         ),
                 ),
               ),
               const SizedBox(height: 20),
-
               TextFormField(
                 controller: titreController,
                 decoration: decoration(
@@ -194,7 +294,6 @@ class _PublicationScreenState extends State<PublicationScreen> {
                     : null,
               ),
               const SizedBox(height: 15),
-
               TextFormField(
                 controller: descriptionController,
                 maxLines: 4,
@@ -207,9 +306,8 @@ class _PublicationScreenState extends State<PublicationScreen> {
                     : null,
               ),
               const SizedBox(height: 15),
-
               DropdownButtonFormField<String>(
-                value: categorieSelectionnee,
+               initialValue: categorieSelectionnee,
                 decoration: decoration('Catégorie', Icons.category_outlined),
                 items: categories.map((categorie) {
                   return DropdownMenuItem(
@@ -218,15 +316,12 @@ class _PublicationScreenState extends State<PublicationScreen> {
                   );
                 }).toList(),
                 onChanged: (value) {
-                  setState(() {
-                    categorieSelectionnee = value;
-                  });
+                  setState(() => categorieSelectionnee = value);
                 },
                 validator: (value) =>
                     value == null ? 'Choisissez une catégorie' : null,
               ),
               const SizedBox(height: 15),
-
               TextFormField(
                 controller: prixController,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -234,15 +329,41 @@ class _PublicationScreenState extends State<PublicationScreen> {
                 ),
                 decoration: decoration('Prix en DH', Icons.payments_outlined),
                 validator: (value) {
-                  final prix = double.tryParse(value ?? '');
+                  final prix = double.tryParse(
+                    (value ?? '').trim().replaceAll(',', '.'),
+                  );
                   if (prix == null || prix <= 0) {
                     return 'Entrez un prix valide';
                   }
                   return null;
                 },
               ),
-              const SizedBox(height: 18),
-
+              const SizedBox(height: 15),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: creme,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeColor: terracotta,
+                  value: contactAutorise,
+                  onChanged: publicationEnCours
+                      ? null
+                      : (value) {
+                          setState(() {
+                            contactAutorise = value ?? false;
+                          });
+                        },
+                  title: const Text(
+                    'Autoriser les acheteurs à voir mon numéro de téléphone',
+                    style: TextStyle(color: brun, fontSize: 14),
+                  ),
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+              ),
+              const SizedBox(height: 15),
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
@@ -264,16 +385,29 @@ class _PublicationScreenState extends State<PublicationScreen> {
                 ),
               ),
               const SizedBox(height: 25),
-
               SizedBox(
                 width: double.infinity,
                 height: 54,
                 child: ElevatedButton.icon(
-                  onPressed: publierAnnonce,
-                  icon: const Icon(Icons.add),
-                  label: const Text(
-                    "Publier l'annonce",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  onPressed: publicationEnCours ? null : publierAnnonce,
+                  icon: publicationEnCours
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.add),
+                  label: Text(
+                    publicationEnCours
+                        ? 'Publication en cours...'
+                        : "Publier l'annonce",
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: terracotta,

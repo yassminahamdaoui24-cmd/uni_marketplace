@@ -5,14 +5,19 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:uni_marketplace/main.dart';
+import 'package:uni_marketplace/presentation/pages/welcome_page.dart';
 
 void main() {
-  testWidgets('Affiche écran bienvenue', (WidgetTester tester) async {
-    await tester.pumpWidget(const UniMarketplaceApp());
-    await tester.pumpAndSettle();
+  testWidgets('Affiche la page de bienvenue', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: WelcomePage(),
+      ),
+    );
 
-    expect(find.text('Écran Bienvenue (Public)'), findsOneWidget);
+    expect(find.text('Se connecter'), findsOneWidget);
+    expect(find.textContaining('un compte'), findsOneWidget);
   });
 }
