@@ -5,6 +5,8 @@ import '../widgets/annonce_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../data/datasources/favori_firestore_service.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/utils/telephone_utils.dart';
 
 class DetailAnnonceScreen extends StatefulWidget {
   final AnnonceModel? annonce;
@@ -314,40 +316,72 @@ final messenger = ScaffoldMessenger.of(context);
             const SizedBox(height: 22),
 
             // CONTACTER LE VENDEUR
-            SizedBox(
-              width: double.infinity,
-              height: 55,
-              child: ElevatedButton.icon(
-                onPressed: disponible
-                    ? () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Contact vendeur prochainement disponible',
-                            ),
-                          ),
-                        );
-                      }
-                    : null,
-                icon: const Icon(Icons.chat_bubble_outline),
-                label: Text(
-                  disponible ? 'Contacter le vendeur' : 'Produit vendu',
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: terracotta,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: Colors.grey.shade400,
-                  disabledForegroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
+SizedBox(
+  width: double.infinity,
+  height: 55,
+  child: ElevatedButton.icon(
+    onPressed: disponible
+        ? () async {
+            final messenger= ScaffoldMessenger.of(context);
+            final numero = TelephoneUtils.versInternational(
+              produit.telephoneVendeur,
+            );
+
+            if (!produit.contactPossible || numero == null) {
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'Numéro du vendeur indisponible.',
                   ),
                 ),
-              ),
-            ),
-          ],
+              );
+              return;
+            }
+
+            final url = Uri.parse('https://wa.me/$numero');
+
+            try {
+              final ouvert = await launchUrl(
+                url,
+                mode: LaunchMode.externalApplication,
+              );
+
+              if (!ouvert && mounted) {
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('Impossible d’ouvrir WhatsApp.'),
+                  ),
+                );
+              }
+            } catch (_) {
+              if (mounted) {
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('Erreur lors de l’ouverture de WhatsApp.'),
+                  ),
+                );
+              }
+            }
+          }
+        : null,
+    icon: const Icon(Icons.chat_bubble_outline),
+    label: Text(
+      disponible ? 'Contacter le vendeur' : 'Produit vendu',
+    ),
+    style: ElevatedButton.styleFrom(
+      backgroundColor: terracotta,
+      foregroundColor: Colors.white,
+      disabledBackgroundColor: Colors.grey.shade400,
+      disabledForegroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+    ),
+  ),
+),
+],
         ),
       ),
-
       // BOTTOM NAVIGATION
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,

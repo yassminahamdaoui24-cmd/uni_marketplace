@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../data/models/annonce_model.dart';
-import '../../services/mock_annonces.dart';
 import '../widgets/annonce_card.dart';
 import 'detail_annonce_screen.dart';
+import '../../data/datasources/annonce_firestore_service.dart';
 
 class RechercheScreen extends StatefulWidget {
   final String? categorieInitiale;
@@ -17,6 +17,10 @@ class RechercheScreen extends StatefulWidget {
 class _RechercheScreenState extends State<RechercheScreen> {
   bool isLoading = false;
   bool hasError = false;
+final AnnonceFirestoreService _annonceService =
+    AnnonceFirestoreService();
+
+List<AnnonceModel> _annonces = [];
   final TextEditingController searchController = TextEditingController();
   final TextEditingController minPriceController = TextEditingController();
   final TextEditingController maxPriceController = TextEditingController();
@@ -27,8 +31,34 @@ class _RechercheScreenState extends State<RechercheScreen> {
   void initState() {
     super.initState();
     selectedCategory = widget.categorieInitiale ?? 'Toutes';
+    _chargerAnnonces();
   }
+   Future<void> _chargerAnnonces() async {
+  setState(() {
+    isLoading = true;
+    hasError = false;
+  });
 
+  try {
+    final annonces = await _annonceService.recupererTout(
+      seulementDisponibles: true,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _annonces = annonces;
+      isLoading = false;
+    });
+  } catch (_) {
+    if (!mounted) return;
+
+    setState(() {
+      hasError = true;
+      isLoading = false;
+    });
+  }
+}
   final List<String> categories = [
     'Toutes',
     'Matériel informatique',
@@ -38,7 +68,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
   ];
 
   List<AnnonceModel> get filteredAnnonces {
-    List<AnnonceModel> results = mockAnnonces.where((annonce) {
+    List<AnnonceModel> results = _annonces.where((annonce) {
       final search = searchController.text.toLowerCase();
 
       final matchesName = annonce.titre.toLowerCase().contains(search);
@@ -273,11 +303,7 @@ class _RechercheScreenState extends State<RechercheScreen> {
                       ),
                       const SizedBox(height: 12),
                       ElevatedButton(
-                        onPressed: () {
-                          setState(() {
-                            hasError = false;
-                          });
-                        },
+                        onPressed: _chargerAnnonces,
                         child: const Text('Réessayer'),
                       ),
                     ],

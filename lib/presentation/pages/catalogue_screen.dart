@@ -3,14 +3,28 @@ import 'package:flutter/material.dart';
 import '../widgets/produits_populaires.dart';
 import 'recherche_screen.dart';
 
-class CatalogueScreen extends StatelessWidget {
-  const CatalogueScreen({super.key});
+class CatalogueScreen extends StatefulWidget {
+const CatalogueScreen({super.key});
+
+  @override
+  State<CatalogueScreen> createState() => _CatalogueScreenState();
+}
+
+class _CatalogueScreenState extends State<CatalogueScreen> {
+ 
 
   static const Color brun = Color(0xFF3E2922);
   static const Color terracotta = Color(0xFF824C35);
-  static const Color caramel = Color(0xFFC98249);
   static const Color creme = Color(0xFFEFE2CB);
   static const Color beige = Color(0xFFF5EBDD);
+
+Future<void> _ouvrirMesAnnonces() async {
+  await Navigator.pushNamed(context, '/mes-annonces');
+
+  if (!mounted) return;
+
+  setState(() {});
+}
 
   @override
   Widget build(BuildContext context) {
@@ -33,9 +47,7 @@ class CatalogueScreen extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Mes annonces',
-            onPressed: () {
-              Navigator.pushNamed(context, '/mes-annonces');
-            },
+            onPressed: _ouvrirMesAnnonces,
             icon: const Icon(Icons.inventory_2_outlined),
           ),
           IconButton(
@@ -122,7 +134,7 @@ class CatalogueScreen extends StatelessWidget {
               ),
             ),
 
-                        const ProduitsPopulaires(),
+                       ProduitsPopulaires(key:ValueKey(DateTime.now())),
                     
                   
           ],

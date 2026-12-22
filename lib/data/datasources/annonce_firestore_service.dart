@@ -49,7 +49,7 @@ class AnnonceFirestoreService {
       throw AnnonceException("Statut invalide : ${annonce.statut}.");
     }
     _verifierImage(annonce.imageUrl);
-    if (annonce.contactAutorise &&
+  if (annonce.telephoneVendeur.trim().isNotEmpty &&
         !TelephoneUtils.estValide(annonce.telephoneVendeur)) {
       throw AnnonceException("Numéro de téléphone invalide.");
     }
