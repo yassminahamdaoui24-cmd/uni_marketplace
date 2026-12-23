@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../data/models/annonce_model.dart';
-import '../../services/mock_annonces.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../data/datasources/annonce_firestore_service.dart';
 
 import 'dart:io';
 
@@ -18,7 +19,45 @@ class _MesAnnoncesScreenState extends State<MesAnnoncesScreen> {
   static const Color caramel = Color(0xFFC98249);
   static const Color creme = Color(0xFFEFE2CB);
   static const Color beige = Color(0xFFF5EBDD);
+final AnnonceFirestoreService _annonceService = AnnonceFirestoreService();
+List<AnnonceModel> _mesAnnonces = [];
+bool _chargement = true;
+String? _erreur;
+@override
+void initState() {
+  super.initState();
+  _chargerMesAnnonces();
+}
+  Future<void> _chargerMesAnnonces() async {
+  try {
+    final user = FirebaseAuth.instance.currentUser;
 
+    if (user == null) {
+      throw Exception('Veuillez vous connecter.');
+    }
+
+    final toutes = await _annonceService.recupererTout();
+
+    final annonces = toutes
+        .where((annonce) => annonce.vendeurId == user.uid)
+        .toList();
+
+    if (!mounted) return;
+
+    setState(() {
+      _mesAnnonces = annonces;
+      _chargement = false;
+      _erreur = null;
+    });
+  } catch (e) {
+    if (!mounted) return;
+
+    setState(() {
+      _erreur = e.toString();
+      _chargement = false;
+    });
+  }
+}
   // Modifier une annonce
   void modifierAnnonce(AnnonceModel annonce) {
     final titreController = TextEditingController(text: annonce.titre);
@@ -60,7 +99,7 @@ class _MesAnnoncesScreenState extends State<MesAnnoncesScreen> {
                 backgroundColor: terracotta,
                 foregroundColor: Colors.white,
               ),
-              onPressed: () {
+              onPressed: () async {
                 final nouveauTitre = titreController.text.trim();
                 final nouveauPrix = double.tryParse(prixController.text);
 
@@ -69,24 +108,21 @@ class _MesAnnoncesScreenState extends State<MesAnnoncesScreen> {
                     nouveauPrix <= 0) {
                   return;
                 }
+try {
+  await _annonceService.modifier(annonce.id, {
+    'titre': nouveauTitre,
+    'prix': nouveauPrix,
+  });
 
-                final index = mockAnnonces.indexWhere(
-                  (item) => item.id == annonce.id,
-                );
+  await _chargerMesAnnonces();
 
-                if (index != -1) {
-                  mockAnnonces[index] = AnnonceModel(
-                    id: annonce.id,
-                    titre: nouveauTitre,
-                    description: annonce.description,
-                    prix: nouveauPrix,
-                    categorie: annonce.categorie,
-                    imageUrl: annonce.imageUrl,
-                    vendeurId: annonce.vendeurId,
-                    datePublication: annonce.datePublication,
-                    statut: annonce.statut,
-                  );
-                }
+  if (!mounted) return;
+} catch (e) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text('Erreur lors de la modification : $e')),
+  );
+  return;
+}
 
                 Navigator.pop(dialogContext);
                 setState(() {});
@@ -123,16 +159,24 @@ class _MesAnnoncesScreenState extends State<MesAnnoncesScreen> {
               child: const Text('Annuler'),
             ),
             ElevatedButton.icon(
-              onPressed: () {
-                mockAnnonces.removeWhere((item) => item.id == annonce.id);
+              onPressed: () async {
+  try {
+    await _annonceService.supprimer(annonce.id);
+    await _chargerMesAnnonces();
 
-                Navigator.pop(dialogContext);
-                setState(() {});
+    if (!mounted) return;
 
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Annonce supprimée !')),
-                );
-              },
+    Navigator.pop(dialogContext);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Annonce supprimée !')),
+    );
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Erreur lors de la suppression : $e')),
+    );
+  }
+},
               icon: const Icon(Icons.delete_outline),
               label: const Text('Supprimer'),
               style: ElevatedButton.styleFrom(
@@ -331,7 +375,7 @@ class _MesAnnoncesScreenState extends State<MesAnnoncesScreen> {
                   ),
                 ),
                 Text(
-                  '${mockAnnonces.length} annonces',
+                  '${_mesAnnonces.length} annonces',
                   style: const TextStyle(
                     color: terracotta,
                     fontWeight: FontWeight.bold,
@@ -341,7 +385,22 @@ class _MesAnnoncesScreenState extends State<MesAnnoncesScreen> {
             ),
           ),
           Expanded(
-            child: mockAnnonces.isEmpty
+            child: _chargement
+    ? const Center(child: CircularProgressIndicator())
+    : _erreur != null
+        ? Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(_erreur!),
+                TextButton(
+                  onPressed: _chargerMesAnnonces,
+                  child: const Text('Réessayer'),
+                ),
+              ],
+            ),
+          )
+        : _mesAnnonces.isEmpty
                 ? const Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -361,9 +420,9 @@ class _MesAnnoncesScreenState extends State<MesAnnoncesScreen> {
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: mockAnnonces.length,
+                    itemCount: _mesAnnonces.length,
                     itemBuilder: (context, index) {
-                      return carteAnnonce(mockAnnonces[index]);
+                      return carteAnnonce(_mesAnnonces[index]);
                     },
                   ),
           ),
@@ -375,7 +434,7 @@ class _MesAnnoncesScreenState extends State<MesAnnoncesScreen> {
               child: ElevatedButton.icon(
                 onPressed: () {
                   Navigator.pushNamed(context, '/publication').then((_) {
-                    setState(() {});
+                    _chargerMesAnnonces();
                   });
                 },
                 icon: const Icon(Icons.add_circle_outline),

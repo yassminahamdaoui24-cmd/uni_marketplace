@@ -37,7 +37,6 @@ class _PublicationScreenState extends State<PublicationScreen> {
       AnnonceFirestoreService();
 
   String? categorieSelectionnee;
-  bool contactAutorise = false;
   bool publicationEnCours = false;
 
   final List<String> categories = [
@@ -103,26 +102,22 @@ if (!email.endsWith('@ump.ac.ma')) {
 
       setState(() => publicationEnCours = true);
 
-      String telephone = '';
+      final profil = await ProfileService.instance.getProfile().first;
+final donnees = profil.data();
 
-      if (contactAutorise) {
-        final profil = await ProfileService.instance.getProfile().first;
-        final donnees = profil.data();
+if (donnees == null) {
+  throw Exception('Profil utilisateur introuvable.');
+}
 
-        if (donnees == null) {
-          throw Exception('Profil utilisateur introuvable.');
-        }
+final telephone = TelephoneUtils.nettoyer(
+  (donnees['telephone'] ?? '').toString(),
+);
 
-        telephone = TelephoneUtils.nettoyer(
-          (donnees['telephone'] ?? '').toString(),
-        );
-
-        if (!TelephoneUtils.estValide(telephone)) {
-          throw Exception(
-            'Ajoutez un numéro marocain valide dans votre profil.',
-          );
-        }
-      }
+if (!TelephoneUtils.estValide(telephone)) {
+  throw Exception(
+    'Ajoutez un numéro marocain valide dans votre profil.',
+  );
+}
 
       String imageUrl = '';
 
@@ -141,8 +136,8 @@ if (!email.endsWith('@ump.ac.ma')) {
         vendeurId: utilisateur.uid,
         datePublication: DateTime.now(),
         statut: AnnonceModel.statutDisponible,
-        telephoneVendeur: contactAutorise ? telephone : '',
-        contactAutorise: contactAutorise,
+        telephoneVendeur: telephone,
+        
       );
 
       await _annonceService.ajouter(nouvelleAnnonce);
@@ -156,7 +151,7 @@ if (!email.endsWith('@ump.ac.ma')) {
       setState(() {
         categorieSelectionnee = null;
         imageSelectionnee = null;
-        contactAutorise = false;
+        
       });
 
       afficherMessage('Annonce publiée avec succès !');
@@ -339,30 +334,7 @@ if (!email.endsWith('@ump.ac.ma')) {
                 },
               ),
               const SizedBox(height: 15),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: creme,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  activeColor: terracotta,
-                  value: contactAutorise,
-                  onChanged: publicationEnCours
-                      ? null
-                      : (value) {
-                          setState(() {
-                            contactAutorise = value ?? false;
-                          });
-                        },
-                  title: const Text(
-                    'Autoriser les acheteurs à voir mon numéro de téléphone',
-                    style: TextStyle(color: brun, fontSize: 14),
-                  ),
-                  controlAffinity: ListTileControlAffinity.leading,
-                ),
-              ),
+              
               const SizedBox(height: 15),
               Container(
                 padding: const EdgeInsets.all(14),
