@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 service cloud.firestore {
@@ -16,7 +17,7 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
-    // Collection USERS
+    // COLLECTION USERS
     match /users/{userId} {
 
       // Création du profil : autorisée même avant vérification email
@@ -69,14 +70,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    
-    // Collection ANNONCES
+    // COLLECTION ANNONCES
     match /annonces/{annonceId} {
 
+      // Lecture des annonces par les utilisateurs vérifiés
       allow read: if isVerifiedUser();
 
-      // Création : le numéro n'est accepté qu'avec l'accord du vendeur,
-      // et il doit être celui de son profil (users/{uid}.telephone)
+      // Création avec accord du vendeur pour afficher son numéro
       allow create: if isVerifiedUser()
         && request.resource.data.vendeurId == request.auth.uid
         && (
@@ -92,24 +92,37 @@ service cloud.firestore {
           )
         );
 
-      // Modification : le numéro et l'accord ne changent jamais
+      // Modification des champs autorisés, sans changer les informations de contact
       allow update: if isVerifiedUser()
         && resource.data.vendeurId == request.auth.uid
         && request.resource.data.vendeurId == resource.data.vendeurId
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'titre',
+            'description',
+            'prix',
+            'categorie',
+            'imageUrl',
+            'statut'
+          ])
         && request.resource.data.get('telephoneVendeur', '')
           == resource.data.get('telephoneVendeur', '')
         && request.resource.data.get('contactAutorise', false)
           == resource.data.get('contactAutorise', false);
 
+      // Suppression uniquement par le propriétaire
       allow delete: if isVerifiedUser()
         && resource.data.vendeurId == request.auth.uid;
     }
-    // Collection FAVORIS : users/{userId}/favoris/{annonceId}
+
+    // COLLECTION FAVORIS : users/{userId}/favoris/{annonceId}
     match /users/{userId}/favoris/{annonceId} {
 
+      // Lecture des favoris personnels
       allow read: if isVerifiedUser()
         && request.auth.uid == userId;
 
+      // Ajout d'un favori
       allow create: if isVerifiedUser()
         && request.auth.uid == userId
         && request.resource.data.keys().hasAll([
@@ -126,9 +139,10 @@ service cloud.firestore {
         && request.resource.data.annonceId == annonceId
         && request.resource.data.dateAjout is string;
 
-      // Un favori n'est jamais modifié : on le retire ou on le rajoute
+      // Modification d'un favori interdite
       allow update: if false;
 
+      // Suppression d'un favori personnel
       allow delete: if isVerifiedUser()
         && request.auth.uid == userId;
     }
