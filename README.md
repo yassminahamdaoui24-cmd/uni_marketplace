@@ -167,15 +167,22 @@ flutter run
 | :---: | :---: |
 | <img src="assets/screenshots/login.png" alt="Écran de connexion" width="240" /> | <img src="assets/screenshots/register.png" alt="Écran d'inscription" width="240" /> |
 
-### Navigation et gestion des annonces
-| Accueil / Catalogue | Publier une annonce | Mes annonces |
+### Navigation, recherche et détail d'un produit
+| Accueil / Catalogue | Recherche et filtres | Détail du produit |
 | :---: | :---: | :---: |
-| <img src="assets/screenshots/home.png" alt="Accueil et catalogue" width="240" /> | <img src="assets/screenshots/add_listing.png" alt="Publier une annonce" width="240" /> | <img src="assets/screenshots/my_listings.png" alt="Mes annonces" width="240" /> |
+| <img src="assets/screenshots/home.png" alt="Accueil et catalogue" width="240" /> | <img src="assets/screenshots/search.jpg" alt="Recherche et filtres" width="240" /> | <img src="assets/screenshots/product_detail.jpg" alt="Détail du produit" width="240" /> |
+
+### Gestion des annonces
+| Publier une annonce | Mes annonces |
+| :---: | :---: |
+| <img src="assets/screenshots/add_listing.png" alt="Publier une annonce" width="240" /> | <img src="assets/screenshots/my_listings.png" alt="Mes annonces" width="240" /> |
 
 ### Favoris et profil
 | Mes favoris | Mon profil |
 | :---: | :---: |
 | <img src="assets/screenshots/favorites.png" alt="Mes favoris" width="240" /> | <img src="assets/screenshots/profile.png" alt="Mon profil" width="240" /> |
+
+
 ## Équipe du projet
 
 - Yassmina Hamdaoui
