@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  Une application mobile qui facilite l'achat, la vente et l'échange de produits utiles à la vie universitaire.
+  Une application mobile qui facilite l'achat et la vente de produits utiles à la vie universitaire.
 </p>
 
 ---
@@ -32,7 +32,7 @@
 
 Elle permet aux étudiants de publier des annonces, de consulter les produits disponibles et de contacter directement les vendeurs.
 
-Le projet vise à faciliter les échanges entre étudiants dans un espace numérique simple, accessible et adapté à leurs besoins universitaires.
+Le projet vise à faciliter l'achat et la vente de produits entre étudiants dans un espace numérique simple, accessible et adapté à leurs besoins universitaires.
 
 ## Fonctionnalités
 
